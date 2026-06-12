@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Factory Run Record",
+  "description": "One JSON file per factory run, persisted at ~/.claude/factory/runs/<repo-slug>/<date>-<branch>.json. Opened in Phase 0, appended throughout, finalized at Phase 9; the post_merge block is written later by the Phase 0 retrospective of a subsequent run. Omit keys that don't apply; this is a ledger, not a gate.",
+  "type": "object",
+  "required": ["run_id", "date", "repo", "skill_version"],
+  "properties": {
+    "run_id": {"type": "string", "description": "<date>-<branch>, unique within the repo-slug directory."},
+    "date": {"type": "string", "description": "ISO date the run started."},
+    "repo": {"type": "string", "description": "Repo slug (from remote URL or path)."},
+    "merge_base": {"type": "string", "description": "SHA the feature branch was cut from."},
+    "branch": {"type": "string"},
+    "pr": {"type": ["integer", "string"], "description": "PR number or URL, once opened."},
+    "skill_version": {"type": "string", "description": "Hash of SKILL.md + references at run time; segments all longitudinal metrics."},
+    "pattern": {"type": "string", "enum": ["crud_ui", "integration", "workflow", "analytics", "generic"]},
+    "spec_summary": {"type": "string"},
+    "invariants": {"type": "array", "items": {"type": "string"}},
+    "baseline": {
+      "type": "object",
+      "description": "Phase 0 pre-flight ladder result on the untouched repo.",
+      "properties": {
+        "green": {"type": "boolean"},
+        "preexisting_failures": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string"},
+          "gates_run": {"type": "array", "items": {"type": "string"}},
+          "first_try_green": {"type": "object", "description": "Gate id -> bool.", "additionalProperties": {"type": "boolean"}},
+          "repair_attempts": {"type": "integer"},
+          "exemplar_swaps": {"type": "integer"},
+          "exemplars": {"type": "array", "items": {"type": "string"}, "description": "Paths of exemplars patterned on."},
+          "conformance": {
+            "type": "object",
+            "description": "J2 banded judge result for this stage.",
+            "properties": {
+              "composite": {"type": "number", "description": "Mean band; becomes exemplar_match."},
+              "dimensions": {"type": "object", "additionalProperties": {"type": "number"}},
+              "cold_start": {"type": "boolean"}
+            }
+          },
+          "wall_clock_minutes": {"type": "number"}
+        }
+      }
+    },
+    "vacuous_pass_files": {"type": "array", "items": {"type": "string"}},
+    "flaky_tests_excluded": {"type": "array", "items": {"type": "string"}},
+    "contested_exemplars": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slot": {"type": "string"},
+          "candidates": {"type": "array", "items": {"type": "string"}},
+          "winner": {"type": "string"},
+          "human_confirmed": {"type": "boolean"}
+        }
+      }
+    },
+    "phases_skipped": {
+      "type": "array",
+      "items": {"type": "object", "properties": {"phase": {"type": "string"}, "why": {"type": "string"}}}
+    },
+    "scope_reapprovals": {"type": "integer", "description": "Phase 8 scope-growth re-approvals."},
+    "human_interventions": {
+      "type": "array",
+      "items": {"type": "object", "properties": {"phase": {"type": "string"}, "kind": {"type": "string", "description": "plan-edit | hand-fix | escalation | exemplar-pick | other"}, "note": {"type": "string"}}}
+    },
+    "plan_critique": {
+      "type": "array",
+      "description": "J1 critiques with dispositions.",
+      "items": {"type": "object", "properties": {"dimension": {"type": "string"}, "critique": {"type": "string"}, "disposition": {"type": "string", "enum": ["accepted", "rejected"]}, "reason": {"type": "string"}}}
+    },
+    "spec_faithfulness": {
+      "type": "object",
+      "description": "J3 result on the final diff.",
+      "properties": {
+        "criteria": {"type": "array", "items": {"type": "object", "properties": {"criterion": {"type": "string"}, "verdict": {"type": "string", "enum": ["met", "partial", "unmet"]}, "evidence": {"type": "string"}}}},
+        "scope_creep_hunks": {"type": "array", "items": {"type": "string"}},
+        "repairs_triggered": {"type": "integer"}
+      }
+    },
+    "adversarial_findings": {
+      "type": "array",
+      "description": "J4 findings on top review-closely files.",
+      "items": {"type": "object", "properties": {"file": {"type": "string"}, "finding": {"type": "string"}, "triage": {"type": "string", "enum": ["feature-caused-fixed", "pre-existing-reported", "dismissed"]}}}
+    },
+    "findings": {
+      "type": "object",
+      "description": "Phase 6/7 totals by triage bucket.",
+      "properties": {
+        "edge_cases": {"type": "object", "properties": {"fixed": {"type": "integer"}, "preexisting_reported": {"type": "integer"}, "dismissed": {"type": "integer"}}},
+        "personas": {"type": "object", "properties": {"fixed": {"type": "integer"}, "preexisting_reported": {"type": "integer"}, "dismissed": {"type": "integer"}, "passes": {"type": "integer"}}}
+      }
+    },
+    "confidence_map": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "tag"],
+        "properties": {
+          "file": {"type": "string"},
+          "tag": {"type": "string", "enum": ["spot-check", "review-closely"]},
+          "exemplar_match": {"type": "number"},
+          "gate_pass_rate": {"type": "number"},
+          "repair_attempts": {"type": "integer"},
+          "vacuous": {"type": "boolean"}
+        }
+      }
+    },
+    "authored": {
+      "type": "array",
+      "description": "Factory-authored files (and hunks for modified files) — the unit of later defect attribution.",
+      "items": {"type": "object", "properties": {"file": {"type": "string"}, "mode": {"type": "string", "enum": ["added", "modified"]}, "hunks": {"type": "array", "items": {"type": "string"}}}}
+    },
+    "post_merge": {
+      "type": "object",
+      "description": "Written by a later run's Phase 0 retrospective (4-week window).",
+      "properties": {
+        "merged_date": {"type": "string"},
+        "defects": {"type": "array", "items": {"type": "object", "properties": {"commit": {"type": "string"}, "file": {"type": "string"}, "tag_at_review": {"type": "string", "enum": ["spot-check", "review-closely"]}, "note": {"type": "string"}}}},
+        "review_comments": {"type": "object", "description": "File -> comment count.", "additionalProperties": {"type": "integer"}},
+        "closed_out": {"type": "boolean"}
+      }
+    }
+  }
+}

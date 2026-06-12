@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Feature Spec",
+  "description": "Normalize a natural-language feature brief into this typed shape before planning. Generic across products, languages, and frameworks. Extend per pattern as needed; omit irrelevant keys.",
+  "type": "object",
+  "required": ["target", "pattern", "summary"],
+  "properties": {
+    "target": {
+      "type": "string",
+      "description": "Which codebase/repo/service this feature lives in (path or name)."
+    },
+    "pattern": {
+      "type": "string",
+      "enum": ["crud_ui", "integration", "workflow", "analytics", "generic"],
+      "description": "Drives the default stage DAG. Use 'generic' when none fit and decompose by the layers actually touched."
+    },
+    "summary": {
+      "type": "string",
+      "description": "One- to three-sentence statement of the feature, at the level of a product brief."
+    },
+    "entity": {
+      "type": "string",
+      "description": "Primary domain object, if the feature centers on one (e.g. for crud_ui)."
+    },
+    "fields": {
+      "type": "array",
+      "description": "Fields of the entity / inputs of the feature.",
+      "items": {
+        "type": "object",
+        "required": ["name", "kind"],
+        "properties": {
+          "name": {"type": "string"},
+          "kind": {
+            "type": "string",
+            "enum": ["string", "enum", "boolean", "int", "float", "datetime", "json", "reference"]
+          },
+          "values": {"type": "array", "items": {"type": "string"}, "description": "Allowed values when kind=enum."},
+          "ref": {"type": "string", "description": "Referenced entity when kind=reference."},
+          "sensitive": {"type": "boolean", "default": false, "description": "If true: never serialize, log, or persist in the clear; route through the project's secrets/handling convention."},
+          "required": {"type": "boolean", "default": true}
+        }
+      }
+    },
+    "permissions": {
+      "type": ["string", "array"],
+      "description": "Authorization scope(s) gating this feature, in the project's convention."
+    },
+    "audit": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, mutations must emit an audit record via the project's audit convention."
+    },
+    "integrations": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "External services / internal clients this feature must use (auth, secrets, payments, EHR, carrier API, queue, etc.)."
+    },
+    "ui": {
+      "type": "object",
+      "description": "Which UI surfaces are needed.",
+      "properties": {
+        "list": {"type": "boolean"},
+        "detail": {"type": "boolean"},
+        "form": {"type": "boolean"}
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "Correctness rules to encode as executable property checks (e.g. 'at most one default per owner', 'unauthorized request is rejected', 'sensitive field never returned')."
+    },
+    "constraints": {
+      "type": "object",
+      "description": "Cross-cutting requirements.",
+      "properties": {
+        "compliance": {"type": "array", "items": {"type": "string"}, "description": "e.g. regulated-data regimes that make security gates blocking."},
+        "non_destructive_migrations": {"type": "boolean"},
+        "feature_flag": {"type": "string", "description": "Flag key to gate the feature behind, if used."}
+      }
+    }
+  }
+}

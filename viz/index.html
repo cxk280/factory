@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/factory — how the skill works</title>
+<style>
+  @font-face { font-family: "Inter"; font-weight: 400; font-display: swap;
+    src: url("vendor/fonts/inter-400.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 600; font-display: swap;
+    src: url("vendor/fonts/inter-600.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 700; font-display: swap;
+    src: url("vendor/fonts/inter-700.woff2") format("woff2"); }
+  @font-face { font-family: "Inter"; font-weight: 800; font-display: swap;
+    src: url("vendor/fonts/inter-800.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 500; font-display: swap;
+    src: url("vendor/fonts/jbmono-500.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 700; font-display: swap;
+    src: url("vendor/fonts/jbmono-700.woff2") format("woff2"); }
+
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: #c7d2e6;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #070c16;
+    background-image:
+      radial-gradient(1100px 480px at 18% -10%, rgba(56, 110, 240, .14), transparent 65%),
+      radial-gradient(900px 420px at 85% 115%, rgba(20, 184, 166, .10), transparent 65%);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  header {
+    display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+    padding: 18px 26px 2px;
+  }
+  header h1 {
+    font-size: 21px; font-weight: 800; margin: 0; letter-spacing: -0.3px; color: #eaf0fc;
+  }
+  header h1 .brand {
+    font-family: "JetBrains Mono", monospace; font-weight: 700;
+    background: linear-gradient(92deg, #60a5fa 0%, #22d3ee 55%, #2dd4bf 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header .tag { font-size: 12px; color: #76879f; }
+  #legend { margin-left: auto; display: flex; gap: 13px; align-items: center; flex-wrap: wrap; }
+  .lg-item { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px;
+    color: #93a3ba; letter-spacing: .1px; }
+  .lg-item .sw { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .lg-edges { color: #93a3ba; }
+  .lg-edges svg { vertical-align: -1px; }
+
+  #invariants {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    padding: 8px 26px 12px; font-size: 11px; color: #76879f;
+  }
+  #invariants .lead { font-weight: 700; color: #aebdd4; margin-right: 2px; }
+  #invariants .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid rgba(125, 166, 255, .22); border-radius: 999px;
+    background: rgba(125, 166, 255, .05);
+    padding: 3px 11px 3px 5px; color: #9fb0c9;
+  }
+  #invariants .chip .n {
+    width: 15px; height: 15px; border-radius: 50%; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #3b82f6, #22d3ee);
+    color: #06101f; font-weight: 800; font-size: 9.5px;
+    font-family: "JetBrains Mono", monospace;
+  }
+
+  #map { position: relative; padding: 0 16px 16px; transition: margin-right .25s ease; }
+  body.panel-open #map { margin-right: 412px; }
+  #map svg {
+    width: 100%; height: auto; display: block;
+    border: 1px solid rgba(148, 163, 184, .14); border-radius: 16px;
+    box-shadow: 0 22px 70px rgba(2, 6, 16, .55), inset 0 1px 0 rgba(255, 255, 255, .04);
+  }
+  #reset {
+    position: absolute; right: 32px; bottom: 32px; z-index: 5;
+    font: 600 11px "Inter", sans-serif; letter-spacing: .2px;
+    padding: 6px 13px; border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, .25);
+    background: rgba(15, 23, 42, .65); color: #aebdd4; cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  #reset:hover { background: rgba(30, 41, 59, .8); color: #dbe4f3; }
+
+  .node, .edge, .edgelabel { transition: opacity .18s ease; }
+  .dim { opacity: 0.1; }
+
+  /* ---- detail panel: dark glass ---- */
+  #panel {
+    position: fixed; top: 0; right: -440px; width: 408px; height: 100vh;
+    background: rgba(10, 16, 29, .86);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    border-left: 1px solid rgba(148, 163, 184, .16);
+    box-shadow: -24px 0 60px rgba(2, 6, 16, .6);
+    transition: right .22s ease; z-index: 10; display: flex; flex-direction: column;
+  }
+  #panel.open { right: 0; }
+  #panel-accent { height: 3px; background: linear-gradient(90deg, #3b82f6, #22d3ee); }
+  #panel-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 16px 18px 13px; border-bottom: 1px solid rgba(148, 163, 184, .12);
+  }
+  #panel-title { font-size: 14.5px; font-weight: 700; flex: 1; color: #eaf0fc; letter-spacing: -.1px; }
+  #panel-close {
+    border: 1px solid rgba(148, 163, 184, .2); background: rgba(148, 163, 184, .08);
+    border-radius: 7px; width: 27px; height: 27px;
+    font-size: 12px; cursor: pointer; color: #aebdd4;
+  }
+  #panel-close:hover { background: rgba(148, 163, 184, .18); color: #eaf0fc; }
+  #panel-body { padding: 6px 20px 12px; overflow-y: auto; flex: 1;
+    font-size: 12.5px; line-height: 1.62; color: #b9c5da; }
+  #panel-body::-webkit-scrollbar { width: 8px; }
+  #panel-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, .22); border-radius: 4px; }
+  #panel-body p, #panel-body ul, #panel-body ol { margin: 10px 0; }
+  #panel-body ul, #panel-body ol { padding-left: 19px; }
+  #panel-body li { margin: 5px 0; }
+  #panel-body li::marker { color: #64748b; }
+  #panel-body b, #panel-body strong { color: #e6edfa; font-weight: 700; }
+  #panel-body i { color: #cdd8ea; }
+  #panel-body code {
+    background: rgba(125, 166, 255, .1); border: 1px solid rgba(125, 166, 255, .14);
+    padding: 0 5px; border-radius: 5px; font-size: 11px;
+    font-family: "JetBrains Mono", monospace; color: #93c5fd;
+  }
+  #panel-body p[style] { /* monospace diagram blocks from data.js */
+    font-family: "JetBrains Mono", monospace !important; color: #7dd3fc;
+    background: rgba(125, 211, 252, .06); border: 1px solid rgba(125, 211, 252, .12);
+    border-radius: 8px; padding: 9px 12px;
+  }
+  #panel-src {
+    padding: 11px 20px; border-top: 1px solid rgba(148, 163, 184, .12);
+    font-size: 10px; color: #76879f; letter-spacing: .2px;
+    font-family: "JetBrains Mono", monospace;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span class="brand">/factory</span> — how the skill works</h1>
+    <span class="tag">feature brief → verified, reviewable PR — and a loop that makes the next run better &nbsp;·&nbsp; hover to trace · click for detail · scroll to zoom</span>
+    <div id="legend"></div>
+  </header>
+  <div id="invariants">
+    <span class="lead">The five invariants</span>
+    <span class="chip"><span class="n">1</span>compile the plan, don't improvise it</span>
+    <span class="chip"><span class="n">2</span>stages communicate through typed artifacts</span>
+    <span class="chip"><span class="n">3</span>ground every token in the team's own code</span>
+    <span class="chip"><span class="n">4</span>verify inside the stage, with the repo's tools</span>
+    <span class="chip"><span class="n">5</span>earn autonomy with provenance</span>
+  </div>
+  <div id="map"><button id="reset">⟲ reset view</button></div>
+
+  <aside id="panel">
+    <div id="panel-accent"></div>
+    <div id="panel-head">
+      <div id="panel-title"></div>
+      <button id="panel-close" title="close">✕</button>
+    </div>
+    <div id="panel-body"></div>
+    <div id="panel-src"></div>
+  </aside>
+
+  <script src="vendor/d3.v7.min.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
