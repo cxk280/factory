@@ -1,0 +1,11 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Runtime artifacts the skill writes outside the repo live in ~/.claude/factory/runs/,
+# but ignore any stray local copies just in case.
+runs/
+*.log
